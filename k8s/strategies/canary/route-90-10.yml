@@ -6,6 +6,7 @@ metadata:
 spec:
   parentRefs:
     - name: eg
+      sectionName: http
   rules:
     - matches:
         - path:

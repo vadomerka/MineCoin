@@ -4,19 +4,28 @@
     [string]$Group = "",
     [string]$Log = "",
     [int]$Window = 20,
-    [string]$Path = "/api/wallets/version"
+    [string]$Path = "/api/wallets/version",
+    [uri]$Url,
+    [string]$OutputPath = ""
 )
 
 $ErrorActionPreference = "Stop"
-Set-Location (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent)
 Add-Type -AssemblyName System.Net.Http
 
-$address = kubectl get gateway eg -n minecoin -o jsonpath='{.status.addresses[0].value}'
-$nodePort = kubectl get service minecoin-gateway -n envoy-gateway-system -o jsonpath='{.spec.ports[0].nodePort}'
-if (-not $address -or -not $nodePort) {
-    throw "Не найден адрес Gateway eg: проверьте kubectl get gateway eg -n minecoin"
+if ($Log -and $OutputPath) {
+    throw "Укажите только один из параметров Log и OutputPath"
 }
-$url = "http://${address}:${nodePort}${Path}"
+if ($Url -and (-not $Url.IsAbsoluteUri -or $Url.Scheme -notin @('http', 'https'))) {
+    throw "Url должен быть абсолютным HTTP- или HTTPS-адресом"
+}
+if (-not $Url) {
+    $address = kubectl get gateway eg -n minecoin -o jsonpath='{.status.addresses[0].value}'
+    $nodePort = kubectl get service minecoin-gateway -n envoy-gateway-system -o jsonpath='{.spec.ports[0].nodePort}'
+    if (-not $address -or -not $nodePort) {
+        throw "Не найден адрес Gateway eg: проверьте kubectl get gateway eg -n minecoin"
+    }
+    $Url = "http://${address}:${nodePort}${Path}"
+}
 
 $client = New-Object System.Net.Http.HttpClient
 $client.Timeout = [TimeSpan]::FromSeconds(5)
@@ -26,9 +35,14 @@ if ($Group) {
 
 $writer = $null
 if ($Log) {
-    $directory = Join-Path (Get-Location) "k8s/strategies/logs"
+    $directory = Join-Path $PSScriptRoot "logs"
     New-Item -ItemType Directory -Force $directory | Out-Null
     $writer = New-Object System.IO.StreamWriter((Join-Path $directory "$Log.log"), $true, (New-Object System.Text.UTF8Encoding $false))
+} elseif ($OutputPath) {
+    $filePath = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputPath)
+    $writer = New-Object System.IO.StreamWriter($filePath, $false, (New-Object System.Text.UTF8Encoding $false))
+}
+if ($writer) {
     $writer.AutoFlush = $true
 }
 
