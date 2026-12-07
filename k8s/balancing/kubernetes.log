@@ -1,0 +1,81 @@
+Captured 2026-12-07T14:24:46.9626752+03:00 on context minecoin-balancing
+NAME                 STATUS   ROLES           AGE     VERSION
+minecoin-balancing   Ready    control-plane   4m15s   v1.37.0
+NAME              STATUS     COMPLETIONS   DURATION   AGE
+user-migrate      Complete   1/1           20s        2m2s
+finance-migrate   Complete   1/1           21s        2m2s
+NAME                 READY   UP-TO-DATE   AVAILABLE   AGE    CONTAINERS        IMAGES                           SELECTOR
+finance-service      2/2     2            2           101s   finance-service   minecoin/finance-service:1.0.0   app=finance-service
+finance-service-v2   2/2     2            2           101s   finance-service   minecoin/finance-service:2.0.0   app=finance-service-v2
+NAME                 TYPE        CLUSTER-IP       EXTERNAL-IP   PORT(S)    AGE    SELECTOR
+finance-service      ClusterIP   10.98.63.25      <none>        8082/TCP   101s   app=finance-service
+finance-service-v2   ClusterIP   10.102.208.200   <none>        8082/TCP   101s   app=finance-service-v2
+NAME                       ADDRESSTYPE   PORTS   ENDPOINTS                 AGE
+finance-service-6h249      IPv4          8082    10.244.0.11,10.244.0.12   101s
+finance-service-v2-f2njs   IPv4          8082    10.244.0.15,10.244.0.16   100s
+NAME                                  READY   STATUS    RESTARTS   AGE    IP            NODE                 NOMINATED NODE   READINESS GATES
+finance-service-54b88b679b-5gvxp      1/1     Running   0          101s   10.244.0.11   minecoin-balancing   <none>           <none>
+finance-service-54b88b679b-5znm6      1/1     Running   0          101s   10.244.0.12   minecoin-balancing   <none>           <none>
+finance-service-v2-5dbff8cd4b-6hcz9   1/1     Running   0          101s   10.244.0.15   minecoin-balancing   <none>           <none>
+finance-service-v2-5dbff8cd4b-cqtsw   1/1     Running   0          101s   10.244.0.16   minecoin-balancing   <none>           <none>
+NAME   CONTROLLER                                      ACCEPTED   AGE
+eg     gateway.envoyproxy.io/gatewayclass-controller   True       2m24s
+NAME   CLASS   ADDRESS        PROGRAMMED   AGE
+eg     eg      192.168.49.2   True         2m24s
+Name:         finance
+Namespace:    minecoin
+Labels:       <none>
+Annotations:  <none>
+API Version:  gateway.networking.k8s.io/v1
+Kind:         HTTPRoute
+Metadata:
+  Creation Timestamp:  2026-12-07T11:22:23Z
+  Generation:          2
+  Resource Version:    1060
+  UID:                 6848d075-856a-4c86-810d-1a083b040458
+Spec:
+  Parent Refs:
+    Group:         gateway.networking.k8s.io
+    Kind:          Gateway
+    Name:          eg
+    Section Name:  http
+  Rules:
+    Backend Refs:
+      Group:   
+      Kind:    Service
+      Name:    finance-service
+      Port:    8082
+      Weight:  90
+      Group:   
+      Kind:    Service
+      Name:    finance-service-v2
+      Port:    8082
+      Weight:  10
+    Matches:
+      Path:
+        Type:   PathPrefix
+        Value:  /api/wallets
+Status:
+  Parents:
+    Conditions:
+      Last Transition Time:  2026-12-07T11:23:10Z
+      Message:               Route is accepted
+      Observed Generation:   2
+      Reason:                Accepted
+      Status:                True
+      Type:                  Accepted
+      Last Transition Time:  2026-12-07T11:23:10Z
+      Message:               Resolved all the Object references for the Route
+      Observed Generation:   2
+      Reason:                ResolvedRefs
+      Status:                True
+      Type:                  ResolvedRefs
+    Controller Name:         gateway.envoyproxy.io/gatewayclass-controller
+    Parent Ref:
+      Group:         gateway.networking.k8s.io
+      Kind:          Gateway
+      Name:          eg
+      Section Name:  http
+Events:              <none>
+NAME               TYPE       CLUSTER-IP    EXTERNAL-IP   PORT(S)        AGE
+minecoin-gateway   NodePort   10.97.43.13   <none>        80:30081/TCP   2m24s
